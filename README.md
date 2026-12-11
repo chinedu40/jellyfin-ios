@@ -1,5 +1,11 @@
-<h1 align="center">Jellyfin for iOS</h1>
-<h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
+<h1 align="center">Jellyfin2</h1>
+<h3 align="center">An independent fork of <a href="https://github.com/jellyfin/jellyfin-ios">Jellyfin for iOS</a></h3>
+
+Choose **Sort → Random** in a video library. When you open a video, stop it or finish watching, the same videos stay in the same order and the app restores your place. Visit **Home** or quit and reopen the app for a new order. The **Shuffle** playback button and other sort options keep their usual behaviour.
+
+The iOS app keeps each random page in memory, separately for each library, filter and page number. Signing out or reloading the entire WebView also clears those pages. No server changes are required.
+
+This fork installs alongside Jellyfin with a separate app ID. It includes single-window scene support for the iOS 27 SDK. For a device build with Xcode 27, use the checked-in iOS workspace after installing dependencies, set the deployment target to iOS 15 or later for the build, and select your signing team. Personal Team builds omit the push notification and user-assigned device name entitlements. The App Store link below is for the official client.
 
 ---
 

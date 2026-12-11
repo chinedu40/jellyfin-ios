@@ -27,8 +27,8 @@ describe('Device', () => {
 	});
 
 	describe('getAppDisplayName()', () => {
-		it('should return the app display name including the os name', () => {
-			expect(getAppDisplayName()).toBe('Jellyfin for mock');
+		it('should show the fork name', () => {
+			expect(getAppDisplayName()).toBe('Jellyfin2');
 		});
 	});
 

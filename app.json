@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Jellyfin",
+    "name": "Jellyfin2",
     "slug": "jellyfin-ios",
     "owner": "jellyfin",
     "privacy": "unlisted",
@@ -29,7 +29,7 @@
       "buildNumber": "1.8.1.1",
       "supportsTablet": true,
       "requireFullScreen": false,
-      "bundleIdentifier": "org.jellyfin.expo",
+      "bundleIdentifier": "com.chinedu40.jellyfin.ios",
       "entitlements": {
         "com.apple.developer.device-information.user-assigned-device-name": true
       },
@@ -43,6 +43,6 @@
         "UIFileSharingEnabled": true
       }
     },
-    "description": "Jellyfin"
+    "description": "Jellyfin2"
   }
 }

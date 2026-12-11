@@ -29,11 +29,31 @@ static NSString *const kRNConcurrentRoot = @"concurrentRoot";
 @end
 #endif
 
+@interface AppDelegate ()
+@property (nonatomic, copy) NSDictionary *pendingLaunchOptions;
+@end
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
   RCTAppSetupPrepareApp(application);
+  self.pendingLaunchOptions = launchOptions;
+  return YES;
+}
+
+// Build Expo's single React window once UIKit provides its window scene.
+- (void)connectWindowScene:(UIWindowScene *)scene
+{
+  if (self.window) {
+    self.window.windowScene = scene;
+    [self.window makeKeyAndVisible];
+    return;
+  }
+
+  NSDictionary *launchOptions = self.pendingLaunchOptions;
+  self.pendingLaunchOptions = nil;
+  self.window = [[UIWindow alloc] initWithWindowScene:scene];
 
   RCTBridge *bridge = [self.reactDelegate createBridgeWithDelegate:self launchOptions:launchOptions];
 
@@ -49,15 +69,13 @@ static NSString *const kRNConcurrentRoot = @"concurrentRoot";
   UIView *rootView = [self.reactDelegate createRootViewWithBridge:bridge moduleName:@"main" initialProperties:initProps];
 
   rootView.backgroundColor = [UIColor whiteColor];
-  self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
   UIViewController *rootViewController = [self.reactDelegate createRootViewController];
   rootViewController.view = rootView;
   self.window.rootViewController = rootViewController;
   [self.window makeKeyAndVisible];
 
-  [super application:application didFinishLaunchingWithOptions:launchOptions];
-
-  return YES;
+  // Expo's splash and orientation handlers require a visible key window.
+  [super application:UIApplication.sharedApplication didFinishLaunchingWithOptions:launchOptions];
 }
 
 - (NSArray<id<RCTBridgeModule>> *)extraModulesForBridge:(RCTBridge *)bridge
@@ -162,5 +180,63 @@ static NSString *const kRNConcurrentRoot = @"concurrentRoot";
 }
 
 #endif
+
+@end
+
+@interface JellyfinSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property (nonatomic, strong) UIWindow *window;
+@end
+
+@implementation JellyfinSceneDelegate
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) return;
+  AppDelegate *delegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+  [delegate connectWindowScene:(UIWindowScene *)scene];
+  self.window = delegate.window;
+  [self scene:scene openURLContexts:options.URLContexts];
+  for (NSUserActivity *activity in options.userActivities) {
+    [self scene:scene continueUserActivity:activity];
+  }
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts
+{
+  UIApplication *app = UIApplication.sharedApplication;
+  for (UIOpenURLContext *context in contexts) {
+    NSMutableDictionary *options = [NSMutableDictionary dictionary];
+    if (context.options.sourceApplication) {
+      options[UIApplicationOpenURLOptionsSourceApplicationKey] = context.options.sourceApplication;
+    }
+    [app.delegate application:app openURL:context.URL options:options];
+  }
+}
+
+- (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)activity
+{
+  UIApplication *app = UIApplication.sharedApplication;
+  [app.delegate application:app continueUserActivity:activity restorationHandler:^(NSArray *restored) {}];
+}
+
+- (void)sceneDidBecomeActive:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationDidBecomeActive:UIApplication.sharedApplication];
+}
+
+- (void)sceneWillResignActive:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationWillResignActive:UIApplication.sharedApplication];
+}
+
+- (void)sceneDidEnterBackground:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationDidEnterBackground:UIApplication.sharedApplication];
+}
+
+- (void)sceneWillEnterForeground:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationWillEnterForeground:UIApplication.sharedApplication];
+}
 
 @end

@@ -24,7 +24,7 @@ export function getAppName() {
 
 /** Gets the app name used for display within the app. */
 export function getAppDisplayName() {
-	return `Jellyfin for ${Device.osName}`;
+	return 'Jellyfin2';
 }
 
 export function getSafeDeviceName() {

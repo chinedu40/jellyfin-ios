@@ -323,7 +323,7 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = org.jellyfin.expo;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinedu40.jellyfin.ios;
 				PRODUCT_NAME = Jellyfin;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -349,7 +349,7 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = org.jellyfin.expo;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinedu40.jellyfin.ios;
 				PRODUCT_NAME = Jellyfin;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

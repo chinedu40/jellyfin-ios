@@ -721,7 +721,7 @@ exports[`SettingsScreen should render correctly 1`] = `
             }
             testID="app-name"
           >
-            Jellyfin for mock
+            Jellyfin2
           </Text>
           <Text
             onLongPress={[Function]}
