@@ -15,6 +15,7 @@ describe('StaticScriptLoader', () => {
 	it('should initialize to empty values', () => {
 		expect(StaticScriptLoader.scripts.ExpoRouterShim).toBe('');
 		expect(StaticScriptLoader.scripts.NativeShell).toBe('');
+		expect(StaticScriptLoader.scripts.RandomVideoOrder).toBe('');
 	});
 
 	it('should load scripts successfully', async () => {
@@ -24,6 +25,7 @@ describe('StaticScriptLoader', () => {
 		const scripts = await StaticScriptLoader.load();
 		expect(scripts.ExpoRouterShim).toBe('test');
 		expect(scripts.NativeShell).toBe('test');
+		expect(scripts.RandomVideoOrder).toBe('test');
 
 		expect(StaticScriptLoader.scripts.ExpoRouterShim).toBe('test');
 		expect(StaticScriptLoader.scripts.NativeShell).toBe('test');

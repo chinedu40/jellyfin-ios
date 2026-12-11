@@ -63,6 +63,7 @@ function postExpoEvent(event, data) {
 
 ${StaticScriptLoader.scripts.NativeAudioPlayer}
 ${StaticScriptLoader.scripts.NativeVideoPlayer}
+${StaticScriptLoader.scripts.RandomVideoOrder}
 
 ${StaticScriptLoader.scripts.NativeShell}
 

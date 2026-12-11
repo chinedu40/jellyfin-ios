@@ -70,6 +70,7 @@ function postExpoEvent(event, data) {
 
 
 
+
 window.onerror = console.error;
 
 // Fixes background audio playback for server versions <12.0

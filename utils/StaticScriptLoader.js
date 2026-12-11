@@ -15,6 +15,7 @@ class Loader {
 	scripts = {
 		NativeAudioPlayer: '',
 		NativeVideoPlayer: '',
+		RandomVideoOrder: '',
 		NativeShell: '',
 		ExpoRouterShim: ''
 	}
@@ -23,6 +24,7 @@ class Loader {
 		// Load NativeShell plugins
 		this.scripts.NativeAudioPlayer = await loadStaticFile(require('../assets/js/plugins/NativeAudioPlayer.staticjs'));
 		this.scripts.NativeVideoPlayer = await loadStaticFile(require('../assets/js/plugins/NativeVideoPlayer.staticjs'));
+		this.scripts.RandomVideoOrder = await loadStaticFile(require('../assets/js/plugins/RandomVideoOrder.staticjs'));
 		// Load the NativeShell
 		this.scripts.NativeShell = await loadStaticFile(require('../assets/js/NativeShell.staticjs'));
 		// Load the RouterShim

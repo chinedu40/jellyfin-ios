@@ -1,0 +1,218 @@
+/**
+ * Copyright (c) 2026 Jellyfin Contributors
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+// Jellyfin Web reloads the library on UserDataChanged after playback. Each
+// SortBy=Random request is a new draw, even for the same page of the same list.
+window.RandomVideoOrder = () => {
+	const videoTypes = [ 'Movie', 'Series', 'Episode', 'Video', 'MusicVideo' ];
+	const includesVideo = types => String(types).split(',').some(type => videoTypes.includes(type));
+	const resetKey = 'jellyfin-ios.randomVideoOrder';
+	const cardSelector = '.card[data-id], .listItem[data-id]';
+
+	// Only the flag survives a WebView restart. Jellyfin Web can otherwise
+	// restore a still-fresh random page from its own persistent query cache.
+	function setResetFlag(enabled) {
+		try {
+			if (enabled) localStorage.setItem(resetKey, '1');
+			else localStorage.removeItem(resetKey);
+		} catch {
+			// The in-memory session still works without storage.
+		}
+	}
+
+	function remember(pages, key, result) {
+		if (!result || !Array.isArray(result.Items)) return result;
+		// Legacy folder views can omit IncludeItemTypes altogether.
+		if (!pages.has(key) && result.Items.some(item => includesVideo(item.Type) || item.MediaType === 'Video')) {
+			pages.set(key, result);
+		}
+		return pages.get(key) || result;
+	}
+
+	return class RandomVideoOrder {
+		constructor({ events, ServerConnections }) {
+			this.id = 'randomvideoorder';
+			this.name = 'Random Video Order';
+			this.type = 'other';
+			this.pages = new Map();
+			let restarting = false;
+			try {
+				restarting = localStorage.getItem(resetKey) === '1';
+			} catch {
+				// Storage may be disabled.
+			}
+
+			const connect = () => {
+				const client = ServerConnections.currentApiClient();
+				if (!client || client === this.client || !client.getCurrentUserId()) return;
+				this.disconnect();
+				this.client = client;
+				this.watchLegacy(client);
+
+				const api = ServerConnections.getApi ? ServerConnections.getApi(client.serverId()) :
+					ServerConnections.getCurrentApi && ServerConnections.getCurrentApi();
+				if (api && api.axiosInstance) this.watchSdk(api.axiosInstance.interceptors);
+
+				if (client.subscribe) {
+					this.unsubscribe = client.subscribe([ 'UserDataChanged' ], ({ Data }) => {
+						if (Data && Data.UserId === client.getCurrentUserId()) {
+							this.updateItems(Data.UserDataList || []);
+						}
+					});
+				}
+			};
+
+			events.on(ServerConnections, 'localusersignedin', connect);
+			events.on(ServerConnections, 'localusersignedout', () => {
+				this.disconnect();
+				setResetFlag(false);
+			});
+			if (window.ServerNotifications) {
+				events.on(window.ServerNotifications, 'UserDataChanged', (_, client, data) => {
+					if (client === this.client) this.updateItems([ data ]);
+				});
+			}
+
+			document.addEventListener('click', event => {
+				if (!event.target.closest) return;
+				// Web 10.10's Shuffle button reuses the grid query verbatim.
+				if (event.target.closest('.btnShuffle')) {
+					this.shuffling = true;
+					setTimeout(() => {
+						this.shuffling = false;
+					}, 0);
+					return;
+				}
+				if (!this.pages.size) return;
+				const card = event.target.closest(cardSelector);
+				const grid = card && card.closest('.itemsContainer');
+				if (!grid) return;
+				const cards = grid.querySelectorAll(cardSelector);
+				for (const { Items } of this.pages.values()) {
+					if (Items.length === cards.length && Items.every((item, i) => item.Id === cards[i].dataset.id)) {
+						this.position = { route: location.hash, y: window.scrollY, height: document.body.scrollHeight };
+						break;
+					}
+				}
+			}, true);
+
+			document.addEventListener('viewbeforeshow', event => {
+				connect();
+				if (event.target.id === 'indexPage' || restarting) {
+					this.pages = new Map();
+					this.position = null;
+					if (this.hasSdkPage || restarting) {
+						setResetFlag(false);
+						events.trigger(document, 'REFRESH_NEEDED');
+					}
+					restarting = false;
+					this.hasSdkPage = false;
+				} else if (this.position && this.position.route === location.hash) {
+					this.restorePosition();
+				}
+			});
+		}
+
+		restorePosition() {
+			// React mounts the default sort first, then the saved sort and toolbar.
+			// Wait for those layout changes before restoring the grid's offset.
+			const position = this.position;
+			let frames = 0;
+			const restore = () => {
+				if (position !== this.position || position.route !== location.hash) return;
+				if (++frames < 4 || (frames < 12 && document.body.scrollHeight < position.height)) {
+					requestAnimationFrame(restore);
+					return;
+				}
+				this.position = null;
+				window.scrollTo(0, position.y);
+			};
+			requestAnimationFrame(restore);
+		}
+
+		disconnect() {
+			if (this.client) this.client.getItems = this.getItems;
+			if (this.unsubscribe) this.unsubscribe();
+			if (this.eject) this.eject();
+			this.client = null;
+			this.unsubscribe = null;
+			this.eject = null;
+			this.pages = new Map();
+			this.position = null;
+			this.hasSdkPage = false;
+		}
+
+		// Keep watched and resume indicators current without changing the order.
+		updateItems(changes) {
+			if (!this.pages.size || !changes.length) return;
+			const byId = new Map(changes.map(data => [ data.ItemId, data ]));
+			this.pages.forEach((page, key) => {
+				const Items = page.Items.map(item => {
+					const data = byId.get(item.Id);
+					return data ? { ...item, UserData: { ...item.UserData, ...data } } : item;
+				});
+				this.pages.set(key, { ...page, Items });
+			});
+		}
+
+		watchLegacy(client) {
+			const getItems = client.getItems;
+			this.getItems = getItems;
+			client.getItems = (userId, query, ...args) => {
+				const load = () => getItems.call(client, userId, query, ...args);
+				if (this.shuffling || !query || query.SortBy !== 'Random' || !query.SortOrder || query.StartIndex == null ||
+					query.ImageTypeLimit !== 1 || query.EnableTotalRecordCount === false ||
+					(query.IncludeItemTypes && !includesVideo(query.IncludeItemTypes)) ||
+					(query.Limit === 300 && String(query.Fields).includes('Trickplay'))) {
+					return load();
+				}
+
+				const key = JSON.stringify([ userId, Object.keys(query).sort().map(k => [ k, query[k] ]) ]);
+				const pages = this.pages;
+				if (pages.has(key)) return Promise.resolve(pages.get(key));
+				return load().then(result => remember(pages, key, result));
+			};
+		}
+
+		watchSdk(interceptors) {
+			// Capture the map at request time. A response arriving after Home or
+			// sign-out must never repopulate a new browsing session.
+			const pending = new WeakMap();
+			const request = interceptors.request.use(config => {
+				if (config.method !== 'get' || !/\/Items\?.*\bsortBy=Random(&|$)/.test(config.url)) return config;
+				const query = new URL(config.url, window.location.href).searchParams;
+				if (query.getAll('sortBy').join() !== 'Random' || !query.has('startIndex') ||
+					!query.has('sortOrder') || query.get('imageTypeLimit') !== '1' ||
+					query.get('enableTotalRecordCount') === 'false' || !includesVideo(query.getAll('includeItemTypes'))) {
+					return config;
+				}
+
+				if (!this.hasSdkPage) setResetFlag(true);
+				this.hasSdkPage = true;
+				const data = this.pages.get(config.url);
+				if (data) {
+					config.adapter = () => Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config });
+				} else {
+					pending.set(config, this.pages);
+				}
+				return config;
+			});
+			const response = interceptors.response.use(result => {
+				const pages = pending.get(result.config);
+				if (pages && result.status === 200) {
+					result.data = remember(pages, result.config.url, result.data);
+				}
+				return result;
+			});
+			this.eject = () => {
+				interceptors.request.eject(request);
+				interceptors.response.eject(response);
+			};
+		}
+	};
+};
